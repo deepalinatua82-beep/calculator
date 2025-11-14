@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Animated Calculator — Start Calculating</title>
+  <style>
+    :root{
+      --bg1:#071122; --bg2:#071733; --panel:#0b1220; --btn:#1f2937; --accent:#f59e0b; --text:#e6eef8;
+    }
+    *{box-sizing:border-box;font-family:Inter,Segoe UI,Roboto,Arial,sans-serif}
+    html,body{height:100%;margin:0}
+    body{
+      display:flex;align-items:center;justify-content:center;
+      background:radial-gradient(800px 400px at 10% 10%, rgba(245,158,11,0.06), transparent),
+                 linear-gradient(180deg,var(--bg1),var(--bg2));
+      color:var(--text);overflow:hidden;
+    }
+
+    /* full-screen splash with scattered symbols */
+    .splash{
+      position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+      pointer-events:auto;
+    }
+    .symbols{
+      position:absolute;inset:0;overflow:hidden;
+    }
+    .symbol{
+      position:absolute;color:rgba(230,238,248,0.12);font-size:32px;
+      user-select:none;filter:drop-shadow(0 6px 18px rgba(2,6,23,.6));
+      animation:float 8s linear infinite;
+    }
+    /* different speed and delays */
+    .symbol.s1{left:6%;top:20%;font-size:48px;animation-duration:10s;opacity:0.14;}
+    .symbol.s2{left:84%;top:12%;font-size:36px;animation-duration:12s;opacity:0.10;}
+    .symbol.s3{left:12%;top:78%;font-size:32px;animation-duration:9s;opacity:0.12;}
+    .symbol.s4{left:76%;top:74%;font-size:44px;animation-duration:11s;opacity:0.11;}
+    .symbol.s5{left:50%;top:6%;font-size:38px;animation-duration:14s;opacity:0.09;}
+    .symbol.s6{left:22%;top:42%;font-size:30px;animation-duration:13s;opacity:0.11;}
+    .symbol.s7{left:68%;top:48%;font-size:28px;animation-duration:10s;opacity:0.13;}
+    .symbol.s8{left:40%;top:86%;font-size:34px;animation-duration:12s;opacity:0.10;}
+    @keyframes float{
+      0%{transform:translateY(0) rotate(0deg) scale(1)}
+      50%{transform:translateY(-18px) rotate(8deg) scale(1.03)}
+      100%{transform:translateY(0) rotate(0deg) scale(1)}
+    }
+
+    /* central start button */
+    .start-wrap{z-index:2;display:flex;flex-direction:column;align-items:center;gap:18px;transform:translateY(0);transition:transform .6s cubic-bezier(.2,.9,.2,1)}
+    .logo{
+      font-size:20px;color:var(--text);opacity:.95;letter-spacing:0.6px;text-align:center;
+    }
+    .start-btn{
+      background:linear-gradient(180deg,rgba(255,255,255,0.06),rgba(0,0,0,0.06));
+      border:1px solid rgba(255,255,255,0.06);
+      padding:18px 28px;border-radius:14px;color:var(--text);
+      font-size:20px;font-weight:600;cursor:pointer;box-shadow:0 12px 30px rgba(2,6,23,.55);
+      transition:transform .15s ease,box-shadow .15s ease;
+    }
+    .start-btn:active{transform:translateY(2px)}
+
+    /* container for calculator (hidden on start) */
+    .calc-container{
+      width:360px;max-width:92vw;background:var(--panel);border-radius:14px;padding:18px;
+      box-shadow:0 14px 40px rgba(2,6,23,.6);opacity:0;transform:scale(.98);transition:opacity .5s ease,transform .5s ease;
+      z-index:1;pointer-events:none
+    }
+    .calc-visible{opacity:1;transform:scale(1);pointer-events:auto}
+
+    .display{height:72px;background:transparent;color:var(--text);display:flex;flex-direction:column;justify-content:center;padding:8px 12px;word-wrap:break-word}
+    .expr{font-size:14px;opacity:.7;text-align:right}
+    .out{font-size:32px;text-align:right;overflow:hidden}
+    .keys{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
+    button{height:56px;border-radius:8px;border:0;background:var(--btn);color:var(--text);font-size:18px;cursor:pointer;box-shadow:inset 0 -2px 0 rgba(0,0,0,.25)}
+    button.op{background:#0f1724;color:var(--accent)}
+    button.equal{background:var(--accent);color:#071122;font-weight:700;grid-column:span 2}
+    button.zero{grid-column:span 2}
+    button:active{transform:translateY(1px)}
+    .small{font-size:13px;opacity:.85}
+
+    /* hide splash when calc is active */
+    .splash.hidden{opacity:0;pointer-events:none;transition:opacity .6s ease}
+
+    /* subtle helper under start */
+    .hint{font-size:13px;color:rgba(230,238,248,0.7);opacity:.9}
+
+    /* credit in bottom-right corner */
+    .credit{
+      position:fixed;right:14px;bottom:10px;font-size:13px;color:rgba(230,238,248,0.6);
+      z-index:3;user-select:none;pointer-events:none;font-style:italic;
+    }
+
+    @media (max-width:420px){
+      .start-btn{padding:14px 20px;font-size:18px}
+      .credit{right:8px;bottom:6px;font-size:12px}
+    }
+  </style>
+</head>
+<body>
+  <div class="splash" id="splash" role="banner" aria-hidden="false">
+    <div class="symbols" aria-hidden="true">
+      <div class="symbol s1">+</div>
+      <div class="symbol s2">×</div>
+      <div class="symbol s3">÷</div>
+      <div class="symbol s4">−</div>
+      <div class="symbol s5">√</div>
+      <div class="symbol s6">π</div>
+      <div class="symbol s7">∑</div>
+      <div class="symbol s8">∫</div>
+      <!-- more symbols scatter for visual density -->
+      <div class="symbol" style="left:8%;top:54%;font-size:20px;opacity:.08;">%</div>
+      <div class="symbol" style="left:28%;top:8%;font-size:22px;opacity:.07;">^</div>
+      <div class="symbol" style="left:92%;top:44%;font-size:26px;opacity:.06;">!</div>
+      <div class="symbol" style="left:60%;top:28%;font-size:24px;opacity:.06;">≈</div>
+    </div>
+
+    <div class="start-wrap" id="startWrap">
+      <div class="logo">Interactive Calculator</div>
+      <button class="start-btn" id="startBtn" aria-label="Start Calculating">Start Calculating</button>
+      <div class="hint">Click to open the calculator</div>
+    </div>
+  </div>
+
+  <!-- credit visible at bottom-right -->
+  <div class="credit">Made by "AKB Studio"</div>
+
+  <div class="calc-container" id="calc" role="application" aria-label="Calculator" aria-hidden="true">
+    <div class="calc" style="background:transparent;padding:0">
+      <div class="display" aria-live="polite">
+        <div class="expr small" id="expr"></div>
+        <div class="out" id="out">0</div>
+      </div>
+
+      <div class="keys">
+        <button class="op" data-action="clear">C</button>
+        <button class="op" data-action="back">←</button>
+        <button class="op" data-action="par">()</button>
+        <button class="op" data-value="/">÷</button>
+
+        <button data-value="7">7</button>
+        <button data-value="8">8</button>
+        <button data-value="9">9</button>
+        <button class="op" data-value="*">×</button>
+
+        <button data-value="4">4</button>
+        <button data-value="5">5</button>
+        <button data-value="6">6</button>
+        <button class="op" data-value="-">−</button>
+
+        <button data-value="1">1</button>
+        <button data-value="2">2</button>
+        <button data-value="3">3</button>
+        <button class="op" data-value="+">+</button>
+
+        <button class="zero" data-value="0">0</button>
+        <button data-value=".">.</button>
+        <button class="equal" data-action="eval">=</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // splash -> calculator transition
+    const splash = document.getElementById('splash');
+    const calcWrap = document.getElementById('calc');
+    const startBtn = document.getElementById('startBtn');
+
+    startBtn.addEventListener('click', () => {
+      splash.classList.add('hidden');
+      splash.setAttribute('aria-hidden','true');
+      calcWrap.classList.add('calc-visible');
+      calcWrap.setAttribute('aria-hidden','false');
+      setTimeout(() => document.getElementById('out').focus?.(), 300);
+    });
+
+    // Calculator logic (safe evaluator and UI handling)
+    const exprEl = document.getElementById('expr'), outEl = document.getElementById('out');
+    let expr = '';
+
+    function render() {
+      exprEl.textContent = expr || '';
+      outEl.textContent = expr ? expr : '0';
+    }
+
+    function safeEval(s) {
+      if (!/^[0-9+\-*/().\s^%]+$/.test(s) && !/[×÷−π√∑∫!≈%]/.test(s)) {
+        throw new Error('Invalid characters');
+      }
+      let normalized = s.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+      normalized = normalized.replace(/π/g, (Math.PI).toString());
+      normalized = normalized.replace(/√/g, 'Math.sqrt');
+      normalized = normalized.replace(/(\d+(\.\d+)?)%/g, '($1/100)');
+      return Function('"use strict";return (' + normalized + ')')();
+    }
+
+    document.querySelectorAll('#calc button').forEach(b => {
+      b.addEventListener('click', () => {
+        const v = b.getAttribute('data-value');
+        const action = b.getAttribute('data-action');
+
+        if (action === 'clear') { expr = ''; render(); return; }
+        if (action === 'back') { expr = expr.slice(0, -1); render(); return; }
+        if (action === 'par') {
+          const open = (expr.split('(').length - 1) - (expr.split(')').length - 1);
+          expr += open > 0 ? ')' : '(';
+          render(); return;
+        }
+        if (action === 'eval') {
+          try {
+            const result = safeEval(expr || '0');
+            expr = String(result);
+          } catch (e) {
+            expr = '';
+            outEl.textContent = 'Error';
+            setTimeout(render, 800);
+            return;
+          }
+          render();
+          return;
+        }
+        if (v) {
+          expr += v;
+          render();
+        }
+      });
+    });
+
+    // keyboard support: works once calculator visible
+    window.addEventListener('keydown', e => {
+      if (!calcWrap.classList.contains('calc-visible')) return;
+      if (/^[0-9]$/.test(e.key)) { expr += e.key; render(); return; }
+      if (e.key === 'Enter' || e.key === '=') { document.querySelector('#calc [data-action="eval"]').click(); return; }
+      if (e.key === 'Backspace') { expr = expr.slice(0, -1); render(); return; }
+      if (e.key === 'Escape') { expr = ''; render(); return; }
+      if ('+-*/().'.includes(e.key)) { expr += e.key; render(); return; }
+      if (e.key === '%') { expr += '%'; render(); return; }
+    });
+
+    render();
+  </script>
+</body>
+</html>
